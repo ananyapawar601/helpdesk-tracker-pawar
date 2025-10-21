@@ -1,0 +1,214 @@
+<div class="container container-wrapper mt-5">
+
+  <!-- Header -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="page-title">
+      <i class="bi bi-kanban-fill me-1"></i> Ticket Dashboard
+    </h2>
+
+    <div class="d-flex align-items-center gap-2">
+      <input
+        type="text"
+        class="form-control"
+        placeholder="Search by Ticket ID / Title / Asset / User"
+        style="max-width:500px"
+        [(ngModel)]="searchTerm"
+        (input)="onSearchChange()"
+      />
+      <button
+        class="btn btn-primary"
+        *ngIf="activeSection === 'tickets'"
+        (click)="openCreateTicket()"
+        [disabled]="!canCreateTicket()"
+      >
+        <i class="bi bi-plus-circle me-1"></i> New Ticket
+      </button>
+    </div>
+  </div>
+
+  <!-- Ticket filters -->
+  <div class="row mb-3">
+    <div class="col-md-8">
+      <div class="d-flex flex-wrap align-items-center filter-bar">
+        <!-- Status -->
+        <div class="d-flex align-items-center me-4 mb-2">
+          <label class="form-label m-0 small text-secondary me-2">Status</label>
+          <select
+            class="form-select form-select-sm"
+            style="min-width: 180px"
+            [(ngModel)]="statusFilter"
+            (change)="onFilterChange()"
+          >
+            <option value="">All</option>
+            <option>Open</option>
+            <option>In Progress</option>
+            <option>Resolved</option>
+            <option>Closed</option>
+          </select>
+        </div>
+
+        <!-- Asset Type -->
+        <div class="d-flex align-items-center me-4 mb-2">
+          <label class="form-label m-0 small text-secondary me-2">Asset Type</label>
+          <select
+            class="form-select form-select-sm"
+            style="min-width: 200px"
+            [(ngModel)]="assetTypeFilter"
+            (change)="onFilterChange()"
+          >
+            <option value="">All</option>
+            <option *ngFor="let t of getAssetTypes()" [value]="t">{{ t }}</option>
+          </select>
+        </div>
+
+        <!-- Clear -->
+        <div class="mb-2">
+          <button class="btn btn-sm btn-outline-secondary" (click)="clearFilters()">
+            <i class="bi bi-x-circle me-1"></i> Clear
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tickets Table -->
+  <div class="table-responsive">
+    <table class="table table-bordered table-striped table-hover align-middle">
+      <thead>
+        <tr>
+          <th style="width:13%">Ticket ID</th>
+          <th style="width:17%">Title</th>
+          <th style="width:21%">Description</th>
+          <th style="width:10%">Priority</th>
+          <th style="width:11%">Status</th>
+          <th style="width:12%">Asset</th>
+          <th style="width:12%">Assigned To</th> 
+          <th style="width:8%">Created</th>
+          <th style="width:8%">Actions</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <ng-container *ngFor="let t of filteredTickets; trackBy: trackByTicketId">
+          <tr
+            (click)="toggleRow(t)"
+            [class.table-active]="isExpanded(t)"
+            role="button"
+            tabindex="0"
+            (keyup.enter)="toggleRow(t)"
+            (keyup.space)="toggleRow(t)"
+          >
+            <td class="text-muted small" title="{{ t.ticketID }}">
+              {{ t.ticketID }}
+            </td>
+            <td class="fw-semibold text-truncate" title="{{ t.title }}">{{ t.title }}</td>
+            <td class="text-muted text-truncate" title="{{ t.description }}">{{ t.description || '—' }}</td>
+            <td class="text-truncate">{{ t.priority }}</td>
+            <td class="text-truncate">{{ t.status }}</td>
+            <td class="text-truncate" title="{{ getAssetLabel(t) }}">{{ getAssetLabel(t) }}</td>
+            <td class="text-truncate" [title]="getUserLabel(t)">{{ getUserLabel(t) }}</td> 
+            <td><span class="small text-muted">{{ t.createdDate | date:'MMM d, y' }}</span></td>
+            <td class="action-buttons text-nowrap">
+              <button class="btn btn-sm btn-primary me-1" (click)="openEditTicket(t); $event.stopPropagation()">
+                <i class="bi bi-pencil"></i> Edit
+              </button>
+              <button
+                class="btn btn-sm"
+                style="background-color:#dc3545; color:white; border-color:#dc3545;"
+                (click)="deleteTicket(t.ticketID || ''); $event.stopPropagation()"
+              >
+                <i class="bi bi-trash"></i> Delete
+              </button>
+            </td>
+          </tr>
+
+          <tr *ngIf="isExpanded(t)">
+            <td colspan="9" class="bg-light">
+              <div class="p-3">
+                <div class="row g-3">
+                  <div class="col-md-5">
+                    <div class="small text-uppercase text-secondary"><strong>Full Description</strong></div>
+                    <div class="mt-1">{{ t.description || '—' }}</div>
+                  </div>
+                  <div class="col-md-3">
+                    <div class="small text-uppercase text-secondary"><strong>Asset</strong></div>
+                    <div class="mt-1">{{ getAssetLabel(t) }}</div>
+                  </div>
+                  <div class="col-md-2">
+                    <div class="small text-uppercase text-secondary"><strong>Assigned To</strong></div>
+                    <div class="mt-1">{{ getUserLabel(t) }}</div>
+                  </div>
+                  <div class="col-md-2">
+                    <div class="small text-uppercase text-secondary"><strong>Dates</strong></div>
+                    <div class="mt-1">
+                      <div>Created: {{ t.createdDate | date:'MMM d, y, h:mm a' }}</div>
+                      <div>Updated: {{ t.lastUpdatedDate | date:'MMM d, y, h:mm a' }}</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </td>
+          </tr>
+        </ng-container>
+
+        <tr *ngIf="filteredTickets.length === 0">
+          <td colspan="9" class="text-center text-muted py-4">
+            <i class="bi bi-inboxes me-1"></i> No tickets found.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div *ngIf="rightPanel.type === 'ticket' && activeSection === 'tickets'" class="mt-4">
+    <h5 class="mb-3">{{ rightPanel.mode === 'create' ? 'Create Ticket' : 'Edit Ticket' }}</h5>
+
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label">Title</label>
+        <input type="text" class="form-control" [(ngModel)]="formTicket.title" placeholder="Enter title" />
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label">Priority</label>
+        <select class="form-select" [(ngModel)]="formTicket.priority">
+          <option>Low</option><option>Medium</option><option>High</option>
+        </select>
+      </div>
+
+      <div class="col-12">
+        <label class="form-label">Description</label>
+        <textarea rows="3" class="form-control" [(ngModel)]="formTicket.description" placeholder="Enter description"></textarea>
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label">Status</label>
+        <select class="form-select" [(ngModel)]="formTicket.status">
+          <option>Open</option><option>In Progress</option><option>Resolved</option><option>Closed</option>
+        </select>
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label">Asset</label>
+        <select class="form-select" [(ngModel)]="formTicket.assetID">
+          <option *ngFor="let a of assets" [value]="a.assetID">{{ a.assetName }}</option>
+        </select>
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label">Assign To (User)</label>
+        <select class="form-select" [(ngModel)]="formTicket.userID">
+          <option *ngFor="let u of users" [value]="u.userID">{{ u.fullName }} ({{ u.email }})</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="mt-3 d-flex gap-2">
+      <button class="btn btn-primary" (click)="submitTicket()" [disabled]="!isTicketValid()">
+        {{ rightPanel.mode === 'create' ? 'Create' : 'Save' }}
+      </button>
+      <button class="btn btn-outline-secondary" (click)="closeRightPanel()">Cancel</button>
+    </div>
+  </div>
+
+</div>

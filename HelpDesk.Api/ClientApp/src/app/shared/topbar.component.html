@@ -1,0 +1,32 @@
+<header class="hd-topbar sticky-top">
+  <div class="hd-topbar__inner">
+    <!-- Brand -->
+    <a routerLink="/tickets" class="hd-topbar__brand text-decoration-none">
+      <span class="brand-mark">HelpDesk JPF</span>
+    </a>
+
+    <!-- Navigation -->
+    <nav class="hd-topbar__nav">
+      <a
+        class="hd-topbar__link"
+        routerLink="/tickets"
+        routerLinkActive="is-active"
+        [routerLinkActiveOptions]="{ exact: true }"
+      >
+        Tickets <span class="count-badge">{{ ticketCount }}</span>
+      </a>
+
+      <a
+        class="hd-topbar__link"
+        routerLink="/assets"
+        routerLinkActive="is-active"
+      >
+        Assets <span class="count-badge">{{ assetCount }}</span>
+      </a>
+
+      <a class="hd-topbar__link" routerLink="/users" routerLinkActive="is-active">
+        Users <span class="count-badge">{{ userCount }}</span>
+      </a>
+    </nav>
+  </div>
+</header>

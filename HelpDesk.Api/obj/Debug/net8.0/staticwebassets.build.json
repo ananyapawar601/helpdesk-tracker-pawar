@@ -1,0 +1,19 @@
+{
+  "Version": 1,
+  "Hash": "VUjAr71kDb6fbPjkHr7vJ8MoBa0GuMUBezpu800YQSQ=",
+  "Source": "HelpDesk.Api",
+  "BasePath": "_content/HelpDesk.Api",
+  "Mode": "Default",
+  "ManifestType": "Build",
+  "ReferencedProjectsConfiguration": [],
+  "DiscoveryPatterns": [
+    {
+      "Name": "HelpDesk.Api/wwwroot",
+      "Source": "HelpDesk.Api",
+      "ContentRoot": "/Users/ananyapawar/Desktop/Projects/HelpDesk/HelpDesk.Api/wwwroot/",
+      "BasePath": "_content/HelpDesk.Api",
+      "Pattern": "**"
+    }
+  ],
+  "Assets": []
+}
