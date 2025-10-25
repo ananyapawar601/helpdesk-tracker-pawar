@@ -1,0 +1,91 @@
+<section class="fullscreen-section">
+        <div class="fullscreen-header">
+            <h1 class="text-2xl font-bold text-slate-800 dark:text-white">Analytics</h1>
+      <div class="text-sm text-slate-500" *ngIf="loading">Refreshing…</div>
+      <div class="text-sm text-rose-600" *ngIf="error">{{ error }}</div>
+    </div>
+  
+    <div class="fullscreen-content space-y-6">
+      <!-- Top: three pies -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Tickets by Status -->
+        <div class="bg-white rounded-xl border border-slate-200 p-4">
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-lg font-semibold text-slate-800">Tickets by Status</h2>
+          </div>
+          <div class="h-80">
+            <ng-container *ngIf="hasTicketStatusData; else emptyStatus">
+              <canvas baseChart
+                      [type]="'pie'"
+                      [data]="{ labels: ticketLabels, datasets: [{ data: ticketData }] }"
+                      [options]="pieOptions">
+              </canvas>
+            </ng-container>
+            <ng-template #emptyStatus>
+              <div class="h-full flex items-center justify-center text-slate-500">
+                No ticket data yet.
+              </div>
+            </ng-template>
+          </div>
+        </div>
+  
+        <!-- Tickets by Priority (active only) -->
+        <div class="bg-white rounded-xl border border-slate-200 p-4">
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-lg font-semibold text-slate-800">Tickets by Priority</h2>
+          </div>
+          <div class="h-80">
+            <ng-container *ngIf="hasPriorityData; else emptyPriority">
+              <canvas baseChart
+                      [type]="'pie'"
+                      [data]="{ labels: priorityLabels, datasets: [{ data: priorityData }] }"
+                      [options]="pieOptions">
+              </canvas>
+            </ng-container>
+            <ng-template #emptyPriority>
+              <div class="h-full flex items-center justify-center text-slate-500">
+                No priority data yet.
+              </div>
+            </ng-template>
+          </div>
+        </div>
+  
+        <!-- Assets by Type -->
+        <div class="bg-white rounded-xl border border-slate-200 p-4">
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-lg font-semibold text-slate-800">Assets by Type</h2>
+          </div>
+          <div class="h-80">
+            <ng-container *ngIf="hasAssetData; else emptyAssets">
+              <canvas baseChart
+                      [type]="'pie'"
+                      [data]="{ labels: assetLabels, datasets: [{ data: assetData }] }"
+                      [options]="pieOptions">
+              </canvas>
+            </ng-container>
+            <ng-template #emptyAssets>
+              <div class="h-full flex items-center justify-center text-slate-500">
+                No assets found.
+              </div>
+            </ng-template>
+          </div>
+        </div>
+      </div>
+  
+      <!-- Bottom: line chart -->
+      <div class="bg-white rounded-xl border border-slate-200 p-4">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-lg font-semibold text-slate-800">Tickets Over Time (Last 30 Days)</h2>
+          <div class="text-xs text-slate-500">Created vs Updated (daily)</div>
+        </div>
+        <div class="h-96">
+          <canvas baseChart
+                  [type]="'line'"
+                  [data]="lineData"
+                  [options]="lineOptions">
+          </canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+  

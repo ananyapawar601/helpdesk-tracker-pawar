@@ -1,0 +1,99 @@
+<section class="fullscreen-section">
+  <!-- Header -->
+  <div class="fullscreen-header">
+    <h1 class="text-2xl font-bold text-slate-800 dark:text-white">User Management</h1>
+
+    <div class="flex items-center gap-2">
+      <input
+        class="w-72 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-600"
+        placeholder="Search by name / email / ID"
+        [(ngModel)]="searchTerm"
+        (input)="onSearchChange()"
+      />
+      <button class="rounded-lg bg-blue-600 text-white px-4 py-2 hover:bg-blue-700" (click)="openCreate()">
+        <i class="bi bi-person-plus mr-2"></i>New User
+      </button>
+    </div>
+  </div>
+
+  <!-- Content -->
+  <div class="fullscreen-content">
+    <div *ngIf="loading" class="text-slate-500 dark:text-slate-400">Loading...</div>
+    <div *ngIf="error" class="text-rose-600">{{ error }}</div>
+
+    <!-- ✅ use shared table wrappers that already include dark styles -->
+    <div class="fullscreen-table-wrapper">
+      <table class="fullscreen-table">
+        <thead>
+          <tr>
+            <th class="text-left">User ID</th>
+            <th class="text-left">Full Name</th>
+            <th class="text-left">Email</th>
+            <th class="text-left">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
+          <tr
+            *ngFor="let u of filteredSorted"
+            class="hover:bg-slate-50 dark:hover:bg-slate-800/60"
+            [class.opacity-60]="u.isActive === false"
+          >
+            <td class="text-slate-500 dark:text-slate-400 break-all px-6 py-3">{{ u.userID }}</td>
+            <td class="px-6 py-3">{{ u.fullName }}</td>
+            <td class="px-6 py-3">{{ u.email }}</td>
+            <td class="px-6 py-3">
+              <button class="text-blue-600 dark:text-blue-400 hover:underline" (click)="openEdit(u)">Edit</button>
+              <button class="text-amber-600 hover:underline ml-3" (click)="deactivate(u.userID)">
+                {{ u.isActive === false ? 'Inactive' : 'Mark Inactive' }}
+              </button>
+            </td>
+          </tr>
+
+          <tr *ngIf="filtered.length === 0 && !loading">
+            <td colspan="4" class="px-6 py-10 text-center text-slate-500 dark:text-slate-400">
+              No users match “{{ searchTerm }}”.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Backdrop -->
+  <div *ngIf="showModal" class="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm"></div>
+
+  <!-- Fullscreen Modal -->
+  <div *ngIf="showModal" class="fullscreen-modal">
+    <div class="fullscreen-modal-header">
+      <h2 class="text-xl font-semibold text-slate-800 dark:text-white">{{ isEdit ? 'Edit User' : 'New User' }}</h2>
+      <button class="text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200" (click)="closeModal()">
+        <i class="bi bi-x-lg text-lg"></i>
+      </button>
+    </div>
+
+    <div class="fullscreen-modal-body">
+      <form #f="ngForm" id="userForm" (ngSubmit)="save(f)" class="space-y-4 max-w-xl mx-auto">
+        <div>
+          <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Full Name</label>
+          <input class="w-full rounded-lg border px-3 py-2 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100"
+                 name="fullName" [(ngModel)]="form.fullName" required maxlength="120" />
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Email</label>
+          <input class="w-full rounded-lg border px-3 py-2 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100"
+                 name="email" [(ngModel)]="form.email" required email />
+        </div>
+      </form>
+    </div>
+
+    <div class="fullscreen-modal-footer">
+      <button type="button" class="rounded-lg border px-4 py-2 dark:border-slate-700" (click)="closeModal()" [disabled]="working">Cancel</button>
+      <button type="submit" form="userForm"
+              class="rounded-lg bg-blue-600 text-white px-4 py-2 hover:bg-blue-700 disabled:opacity-60"
+              [disabled]="f?.invalid || working">
+        {{ working ? 'Saving...' : (isEdit ? 'Update' : 'Create') }}
+      </button>
+    </div>
+  </div>
+</section>

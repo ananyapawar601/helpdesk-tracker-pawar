@@ -14,7 +14,11 @@ namespace HelpDesk.Api.Models
         [Required]
         [MaxLength(200)]
         public string Email { get; set; } = string.Empty;
+
+        public bool IsActive { get; set; } = true;
+
         
+        //representing one to many relationship
         public ICollection<Ticket> Tickets { get; set; } = new List<Ticket>();
     }
 }

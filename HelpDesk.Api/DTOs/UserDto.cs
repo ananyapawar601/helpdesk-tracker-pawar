@@ -9,5 +9,8 @@ namespace HelpDesk.Api.Models
 
         [Required, MaxLength(200), EmailAddress]
         public string Email { get; set; } = string.Empty;
+
+                public bool? IsActive { get; set; }
+
     }
 }

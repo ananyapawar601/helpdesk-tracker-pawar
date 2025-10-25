@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
-using HelpDesk.Api.Models;
 using HelpDesk.Api.Services;
+using HelpDesk.Api.Models;
 
 namespace HelpDesk.Api.Controllers
 {
@@ -8,76 +8,61 @@ namespace HelpDesk.Api.Controllers
     [Route("api/[controller]")]
     public class UsersController : ControllerBase
     {
-        private readonly IUserService _svc;
-        public UsersController(IUserService svc) => _svc = svc;
+        private readonly IUserService _userService;
+
+        public UsersController(IUserService userService)
+        {
+            _userService = userService;
+        }
 
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<User>>> GetUsers([FromQuery] string? q = null)
+        public async Task<ActionResult<IEnumerable<User>>> GetUsers()
         {
-            try
-            {
-                var users = await _svc.GetUsersAsync(q);
-                return Ok(users);
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, $"Internal server error: {ex.Message}");
-            }
+            var items = await _userService.GetUsersAsync();
+            return Ok(items);
         }
 
         [HttpGet("{id}")]
         public async Task<ActionResult<User>> GetUser(Guid id)
         {
-            try
-            {
-                var user = await _svc.GetUserByIdAsync(id);
-                if (user == null) return NotFound();
-                return Ok(user);
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, $"Internal server error: {ex.Message}");
-            }
+            var item = await _userService.GetUserAsync(id);
+            if (item == null) return NotFound();
+            return Ok(item);
         }
 
         [HttpPost]
-        public async Task<ActionResult<User>> CreateUser([FromBody] UserDto dto)
+        public async Task<ActionResult<User>> Create([FromBody] UserDto dto)
         {
-            try
-            {
-                if (!ModelState.IsValid) return BadRequest(ModelState);
-                var created = await _svc.CreateUserAsync(dto);
-                return CreatedAtAction(nameof(GetUser), new { id = created.UserID }, created);
-            }
-            catch (ArgumentException ex)  { return Conflict(ex.Message); }  // email exists
-            catch (Exception ex)          { return StatusCode(500, $"Internal server error: {ex.Message}"); }
+            if (!ModelState.IsValid) return BadRequest(ModelState);
+            var created = await _userService.CreateUserAsync(dto);
+            return CreatedAtAction(nameof(GetUser), new { id = created.UserID }, created);
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<User>> UpdateUser(Guid id, [FromBody] UserDto dto)
+        public async Task<ActionResult<User>> Update(Guid id, [FromBody] UserDto dto)
         {
-            try
-            {
-                if (!ModelState.IsValid) return BadRequest(ModelState);
-                var updated = await _svc.UpdateUserAsync(id, dto);
-                if (updated == null) return NotFound();
-                return Ok(updated);
-            }
-            catch (ArgumentException ex)  { return Conflict(ex.Message); }
-            catch (Exception ex)          { return StatusCode(500, $"Internal server error: {ex.Message}"); }
+            if (!ModelState.IsValid) return BadRequest(ModelState);
+            var updated = await _userService.UpdateUserAsync(id, dto);
+            if (updated == null) return NotFound();
+            return Ok(updated);
         }
 
-        [HttpDelete("{id}")]
-        public async Task<ActionResult> DeleteUser(Guid id)
+        // NEW: deactivate instead of delete
+        [HttpPost("{id}/deactivate")]
+        public async Task<ActionResult<User>> Deactivate(Guid id)
         {
-            try
-            {
-                var ok = await _svc.DeleteUserAsync(id);
-                if (!ok) return NotFound();
-                return NoContent();
-            }
-            catch (InvalidOperationException ex) { return Conflict(ex.Message); } // has tickets
-            catch (Exception ex)                { return StatusCode(500, $"Internal server error: {ex.Message}"); }
+            var u = await _userService.DeactivateAsync(id);
+            if (u == null) return NotFound();
+            return Ok(u);
+        }
+
+        // (Optional) hard delete
+        [HttpDelete("{id}")]
+        public async Task<ActionResult> Delete(Guid id)
+        {
+            var ok = await _userService.DeleteUserAsync(id);
+            if (!ok) return NotFound();
+            return NoContent();
         }
     }
 }

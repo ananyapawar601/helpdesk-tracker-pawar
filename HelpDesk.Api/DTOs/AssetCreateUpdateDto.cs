@@ -1,14 +1,14 @@
 using System.ComponentModel.DataAnnotations;
 
 
-namespace HelpDesk.Api.Contracts
+namespace HelpDesk.Api.Models
 {
     public class AssetCreateUpdateDto
     {
-        public string AssetName { get; set; } = default!;
-        public string AssetType { get; set; } = default!;
-        public string? Status { get; set; } = "Active";
-
-
+        public string AssetType { get; set; } = "";
+        public string AssetName { get; set; } = "";
+        public string? Description { get; set; }
+        public bool? IsActive { get; set; }   // optional on update
     }
 }
+

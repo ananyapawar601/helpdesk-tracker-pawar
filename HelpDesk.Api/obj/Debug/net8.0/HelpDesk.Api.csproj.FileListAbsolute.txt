@@ -122,6 +122,7 @@
 /Users/ananyapawar/Desktop/Projects/HelpDesk/HelpDesk.Api/obj/Debug/net8.0/HelpDesk.Api.csproj.CoreCompileInputs.cache
 /Users/ananyapawar/Desktop/Projects/HelpDesk/HelpDesk.Api/obj/Debug/net8.0/HelpDesk.Api.MvcApplicationPartsAssemblyInfo.cs
 /Users/ananyapawar/Desktop/Projects/HelpDesk/HelpDesk.Api/obj/Debug/net8.0/HelpDesk.Api.MvcApplicationPartsAssemblyInfo.cache
+/Users/ananyapawar/Desktop/Projects/HelpDesk/HelpDesk.Api/obj/Debug/net8.0/HelpDesk.Api.sourcelink.json
 /Users/ananyapawar/Desktop/Projects/HelpDesk/HelpDesk.Api/obj/Debug/net8.0/staticwebassets.build.json
 /Users/ananyapawar/Desktop/Projects/HelpDesk/HelpDesk.Api/obj/Debug/net8.0/staticwebassets.development.json
 /Users/ananyapawar/Desktop/Projects/HelpDesk/HelpDesk.Api/obj/Debug/net8.0/staticwebassets/msbuild.HelpDesk.Api.Microsoft.AspNetCore.StaticWebAssets.props

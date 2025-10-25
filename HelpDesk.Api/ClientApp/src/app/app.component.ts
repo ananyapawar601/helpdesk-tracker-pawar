@@ -1,14 +1,11 @@
 import { Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { TopbarComponent } from './shared/topbar.component';
+import { NavbarComponent } from './shared/navbar/navbar.component';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, TopbarComponent],
-  template: `
-    <app-topbar></app-topbar>
-    <router-outlet></router-outlet>
-  `
+  imports: [RouterOutlet, NavbarComponent],
+  templateUrl: './app.component.html'
 })
 export class AppComponent {}

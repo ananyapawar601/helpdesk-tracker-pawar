@@ -1,12 +1,14 @@
 import { Routes } from '@angular/router';
-import { TicketDashboardComponent } from './ticket-dashboard/ticket-dashboard.component';
-import { AssetDirectoryComponent } from './asset-directory/asset-directory.component';
-import { UserDirectoryComponent } from './user-directory/user-directory.component';
+import { AssetsComponent } from './features/assets.component';
+import { UsersComponent } from './features/users.component';
+import { TicketsComponent } from './features/tickets.component';
+import { AnalyticsComponent } from './features/analytics.component'; 
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'tickets' },
-  { path: 'tickets', component: TicketDashboardComponent },
-  { path: 'assets', component: AssetDirectoryComponent },
-  { path: 'users', component: UserDirectoryComponent },
-  { path: '**', redirectTo: 'tickets' }
+  { path: '', redirectTo: 'assets', pathMatch: 'full' },
+  { path: 'assets', component: AssetsComponent },
+  { path: 'users', component: UsersComponent },
+  { path: 'tickets', component: TicketsComponent },
+  { path: 'analytics', component: AnalyticsComponent },
+  { path: '**', redirectTo: 'assets' }
 ];

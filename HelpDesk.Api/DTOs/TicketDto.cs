@@ -4,19 +4,17 @@ namespace HelpDesk.Api.Models
 {
     public class TicketDto
     {
-        public Guid? UserID { get; set; }
-        public Guid? AssetID { get; set; }
+        public Guid TicketID { get; set; }
+    public Guid UserID { get; set; }
+    public Guid AssetID { get; set; }
+    public string Title { get; set; } = "";
+    public string? Description { get; set; }
+    public string Priority { get; set; } = "Medium";
+    public string Status { get; set; } = "Open";
+    public DateTime CreatedDate { get; set; }
+    public DateTime LastUpdatedDate { get; set; }
 
-        [Required, MaxLength(200)]
-        public string Title { get; set; } = string.Empty;
-
-        [MaxLength(1000)]
-        public string? Description { get; set; } = string.Empty;
-
-        [Required, MaxLength(20)]
-        public string Priority { get; set; } = "Medium";
-
-        [Required, MaxLength(50)]
-        public string Status { get; set; } = "Open";
+    public User? User { get; set; }
+    public Asset? Asset { get; set; }
     }
 }

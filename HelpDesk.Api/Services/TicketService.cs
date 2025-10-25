@@ -9,34 +9,89 @@ namespace HelpDesk.Api.Services
         private readonly AppDbContext _context;
         public TicketService(AppDbContext context) => _context = context;
 
-        public async Task<IEnumerable<Ticket>> GetTicketsAsync(string? status = null, Guid? assetId = null, Guid? userId = null)
+        // ---------- helpers ----------
+        private static bool IsProvided(Guid? id) => id.HasValue && id.Value != Guid.Empty;
+        private static bool IsProvided(Guid id)  => id != Guid.Empty;
+
+        private static Guid EnsureProvided(Guid? id, string name)
         {
-            var q = _context.Tickets.Include(t => t.User).Include(t => t.Asset).AsQueryable();
-            if (!string.IsNullOrEmpty(status)) q = q.Where(t => t.Status == status);
-            if (assetId.HasValue)            q = q.Where(t => t.AssetID == assetId.Value);
-            if (userId.HasValue)             q = q.Where(t => t.UserID  == userId.Value);
-            return await q.ToListAsync();
+            if (!id.HasValue || id.Value == Guid.Empty)
+                throw new ArgumentException($"{name} is required");
+            return id.Value;
+        }
+
+        private static Guid EnsureProvided(Guid id, string name)
+        {
+            if (id == Guid.Empty)
+                throw new ArgumentException($"{name} is required");
+            return id;
+        }
+
+        // ---------- queries ----------
+        public async Task<IEnumerable<Ticket>> GetTicketsAsync(
+            string? status = null,
+            Guid? assetId = null,
+            Guid? userId = null,
+            string? priority = null)
+        {
+            var q = _context.Tickets
+                            .Include(t => t.User)
+                            .Include(t => t.Asset)
+                            .AsNoTracking()
+                            .AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(status))
+                q = q.Where(t => t.Status == status);
+
+            if (!string.IsNullOrWhiteSpace(priority))
+                q = q.Where(t => t.Priority == priority);
+
+            if (assetId.HasValue)
+                q = q.Where(t => t.AssetID == assetId.Value);
+
+            if (userId.HasValue)
+                q = q.Where(t => t.UserID == userId.Value);
+
+            return await q.OrderByDescending(t => t.CreatedDate).ToListAsync();
         }
 
         public async Task<Ticket?> GetTicketByIdAsync(Guid id) =>
-            await _context.Tickets.Include(t => t.User).Include(t => t.Asset)
-                                  .FirstOrDefaultAsync(t => t.TicketID == id);
+            await _context.Tickets
+                          .Include(t => t.User)
+                          .Include(t => t.Asset)
+                          .AsNoTracking()
+                          .FirstOrDefaultAsync(t => t.TicketID == id);
 
+        // ---------- commands ----------
         public async Task<Ticket> CreateTicketAsync(TicketDto dto)
         {
-            if (!dto.UserID.HasValue)  throw new ArgumentException("UserID is required");
-            if (!dto.AssetID.HasValue) throw new ArgumentException("AssetID is required");
+            // Accept both Guid and Guid? dto shapes:
+            // use overloading to normalize with the right EnsureProvided
+            Guid userId, assetId;
 
-            var userExists  = await _context.Users.AnyAsync(u => u.UserID  == dto.UserID);
-            var assetExists = await _context.Assets.AnyAsync(a => a.AssetID == dto.AssetID);
-            if (!userExists)  throw new ArgumentException($"User {dto.UserID} not found");
-            if (!assetExists) throw new ArgumentException($"Asset {dto.AssetID} not found");
+            try
+            {
+                // try nullable path first (works if properties are Guid?)
+                userId  = EnsureProvided((Guid?)dto.UserID,  "UserID");
+                assetId = EnsureProvided((Guid?)dto.AssetID, "AssetID");
+            }
+            catch
+            {
+                // fallback if properties are non-nullable Guid
+                userId  = EnsureProvided((Guid)dto.UserID!,  "UserID");
+                assetId = EnsureProvided((Guid)dto.AssetID!, "AssetID");
+            }
+
+            var userExists  = await _context.Users.AnyAsync(u => u.UserID  == userId);
+            var assetExists = await _context.Assets.AnyAsync(a => a.AssetID == assetId);
+            if (!userExists)  throw new ArgumentException($"User {userId} not found");
+            if (!assetExists) throw new ArgumentException($"Asset {assetId} not found");
 
             var ticket = new Ticket
             {
                 TicketID        = Guid.NewGuid(),
-                UserID          = dto.UserID.Value,
-                AssetID         = dto.AssetID.Value,
+                UserID          = userId,
+                AssetID         = assetId,
                 Title           = dto.Title,
                 Description     = dto.Description ?? "",
                 Priority        = dto.Priority,
@@ -55,34 +110,65 @@ namespace HelpDesk.Api.Services
 
         public async Task<Ticket?> UpdateTicketAsync(Guid id, TicketDto dto)
         {
-            var existing = await _context.Tickets.FirstOrDefaultAsync(t => t.TicketID == id);
-            if (existing == null) return null;
+            var t = await _context.Tickets.FirstOrDefaultAsync(x => x.TicketID == id);
+            if (t == null) return null;
 
-            if (dto.UserID.HasValue)
+            // Update User if provided
+            try
             {
-                var userExists = await _context.Users.AnyAsync(u => u.UserID == dto.UserID);
-                if (!userExists) throw new ArgumentException($"User {dto.UserID} not found");
-                existing.UserID = dto.UserID.Value;
+                if (IsProvided((Guid?)dto.UserID))
+                {
+                    var newUserId = ((Guid?)dto.UserID)!.Value;
+                    var exists = await _context.Users.AnyAsync(u => u.UserID == newUserId);
+                    if (!exists) throw new ArgumentException($"User {newUserId} not found");
+                    t.UserID = newUserId;
+                }
+            }
+            catch
+            {
+                if (IsProvided((Guid)dto.UserID!))
+                {
+                    var newUserId = (Guid)dto.UserID!;
+                    var exists = await _context.Users.AnyAsync(u => u.UserID == newUserId);
+                    if (!exists) throw new ArgumentException($"User {newUserId} not found");
+                    t.UserID = newUserId;
+                }
             }
 
-            if (dto.AssetID.HasValue)
+            // Update Asset if provided
+            try
             {
-                var assetExists = await _context.Assets.AnyAsync(a => a.AssetID == dto.AssetID);
-                if (!assetExists) throw new ArgumentException($"Asset {dto.AssetID} not found");
-                existing.AssetID = dto.AssetID.Value;
+                if (IsProvided((Guid?)dto.AssetID))
+                {
+                    var newAssetId = ((Guid?)dto.AssetID)!.Value;
+                    var exists = await _context.Assets.AnyAsync(a => a.AssetID == newAssetId);
+                    if (!exists) throw new ArgumentException($"Asset {newAssetId} not found");
+                    t.AssetID = newAssetId;
+                }
+            }
+            catch
+            {
+                if (IsProvided((Guid)dto.AssetID!))
+                {
+                    var newAssetId = (Guid)dto.AssetID!;
+                    var exists = await _context.Assets.AnyAsync(a => a.AssetID == newAssetId);
+                    if (!exists) throw new ArgumentException($"Asset {newAssetId} not found");
+                    t.AssetID = newAssetId;
+                }
             }
 
-            existing.Title           = dto.Title;
-            existing.Description     = dto.Description ?? "";
-            existing.Priority        = dto.Priority;
-            existing.Status          = dto.Status;
-            existing.LastUpdatedDate = DateTime.UtcNow;
+            // Always update these
+            t.Title           = dto.Title;
+            t.Description     = dto.Description ?? "";
+            t.Priority        = dto.Priority;
+            t.Status          = dto.Status;
+            t.LastUpdatedDate = DateTime.UtcNow;
 
             await _context.SaveChangesAsync();
 
-            await _context.Entry(existing).Reference(t => t.User).LoadAsync();
-            await _context.Entry(existing).Reference(t => t.Asset).LoadAsync();
-            return existing;
+            await _context.Entry(t).Reference(x => x.User).LoadAsync();
+            await _context.Entry(t).Reference(x => x.Asset).LoadAsync();
+            return t;
         }
 
         public async Task<bool> DeleteTicketAsync(Guid id)
@@ -92,6 +178,21 @@ namespace HelpDesk.Api.Services
             _context.Tickets.Remove(t);
             await _context.SaveChangesAsync();
             return true;
+        }
+
+        public async Task<Ticket?> CloseTicketAsync(Guid id)
+        {
+            var t = await _context.Tickets.FirstOrDefaultAsync(x => x.TicketID == id);
+            if (t == null) return null;
+            if (t.Status == "Closed") return t;
+
+            t.Status = "Closed";
+            t.LastUpdatedDate = DateTime.UtcNow;
+            await _context.SaveChangesAsync();
+
+            await _context.Entry(t).Reference(x => x.User).LoadAsync();
+            await _context.Entry(t).Reference(x => x.Asset).LoadAsync();
+            return t;
         }
     }
 }

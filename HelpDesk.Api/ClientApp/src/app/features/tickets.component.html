@@ -1,0 +1,365 @@
+<section class="fullscreen-section">
+  <!-- Header -->
+  <div class="fullscreen-header">
+    <h1 class="text-2xl font-bold text-slate-800 dark:text-white">Ticket Dashboard</h1>
+
+    <div class="flex items-center gap-2">
+      <input
+        class="w-72 rounded-lg border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-600"
+        placeholder="Search by ID / Title / Asset / User"
+        [(ngModel)]="search"
+      />
+
+      <!-- Status (server-side) -->
+      <select
+        class="rounded-lg border border-slate-300 px-3 py-2"
+        [(ngModel)]="statusFilter"
+        (change)="onStatusChange()">
+        <option value="">All Status</option>
+        <option>Open</option>
+        <option>In Progress</option>
+        <option>Resolved</option>
+        <option>Closed</option>
+      </select>
+
+      <!-- Priority (server-side) -->
+      <select
+        class="rounded-lg border border-slate-300 px-3 py-2"
+        [(ngModel)]="priorityFilter"
+        (change)="onPriorityChange()">
+        <option value="">All Priority</option>
+        <option>Low</option>
+        <option>Medium</option>
+        <option>High</option>
+      </select>
+
+      <button
+        class="rounded-lg bg-blue-600 text-white px-4 py-2 hover:bg-blue-700 disabled:opacity-60"
+        (click)="openCreate()"
+        [disabled]="!lookupsLoaded">
+        New Ticket
+      </button>
+    </div>
+  </div>
+
+  <!-- Content -->
+  <div class="fullscreen-content">
+    <div *ngIf="loading" class="text-slate-500">Loading...</div>
+    <div *ngIf="error" class="text-rose-600">{{ error }}</div>
+
+    <div class="fullscreen-table-wrapper">
+      <table class="fullscreen-table">
+        <thead>
+          <tr>
+            <th class="text-left">Ticket ID</th>
+            <th class="text-left">Title</th>
+            <th class="text-left">Description</th>
+            <th class="text-left">Status</th>
+            <th class="text-left">Priority</th>
+            <th class="text-left">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-200">
+          <tr
+            *ngFor="let t of filteredSorted"
+            class="hover:bg-slate-50 cursor-pointer"
+            [class.opacity-60]="(t.status || '').toLowerCase() === 'closed'"
+            (click)="openDetails(t)"
+          >
+            <td class="text-slate-500 break-all">{{ t.ticketID }}</td>
+            <td>{{ t.title }}</td>
+
+            <!-- Description column (truncated) -->
+            <td class="max-w-xs truncate" [title]="t.description">{{ t.description }}</td>
+
+            <!-- Colored Status badge -->
+            <td>
+              <span
+                class="rounded-full text-xs px-2 py-1 font-medium"
+                [ngClass]="{
+                  'bg-blue-50 text-blue-700': t.status === 'Open',
+                  'bg-amber-50 text-amber-700': t.status === 'In Progress',
+                  'bg-green-50 text-green-700': t.status === 'Resolved',
+                  'bg-slate-100 text-slate-700': t.status === 'Closed'
+                }"
+              >
+                {{ t.status }}
+              </span>
+            </td>
+
+            <!-- Colored Priority badge -->
+            <td>
+              <span
+                class="rounded-full text-xs px-2 py-1 font-medium"
+                [ngClass]="{
+                  'bg-green-50 text-green-700': t.priority === 'Low',
+                  'bg-yellow-50 text-yellow-700': t.priority === 'Medium',
+                  'bg-rose-50 text-rose-700': t.priority === 'High'
+                }"
+              >
+                {{ t.priority }}
+              </span>
+            </td>
+
+            <td>
+              <button
+                class="text-blue-600 hover:underline"
+                (click)="openEdit(t); $event.stopPropagation()">
+                Edit
+              </button>
+              <button
+                class="text-amber-600 hover:underline ml-3"
+                (click)="closeTicket(t.ticketID); $event.stopPropagation()"
+                [disabled]="t.status === 'Closed'">
+                {{ t.status === 'Closed' ? 'Closed' : 'Close Ticket' }}
+              </button>
+            </td>
+          </tr>
+
+          <tr *ngIf="filteredSorted.length === 0 && !loading">
+            <td colspan="6" class="py-8 text-center text-slate-500">No tickets match your filters.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Backdrop (Create/Edit) -->
+  <div *ngIf="showModal" class="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm"></div>
+
+  <!-- Fullscreen Modal (Create/Edit) -->
+  <div *ngIf="showModal" class="fullscreen-modal">
+    <div class="fullscreen-modal-header">
+      <h2 class="text-xl font-semibold">{{ isEdit ? 'Edit Ticket' : 'New Ticket' }}</h2>
+      <button class="text-slate-500 hover:text-slate-700" (click)="closeModal()">
+        <i class="bi bi-x-lg text-lg"></i>
+      </button>
+    </div>
+
+    <div class="fullscreen-modal-body">
+      <!-- backend/form error -->
+      <div
+        *ngIf="formError"
+        class="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-rose-700 text-sm max-w-3xl mx-auto"
+      >
+        {{ formError }}
+      </div>
+
+      <form
+        #f="ngForm"
+        id="ticketForm"
+        (ngSubmit)="save(f)"
+        class="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-3xl mx-auto"
+      >
+        <div>
+          <div class="flex items-center justify-between">
+            <label class="block text-sm font-medium text-slate-700 mb-1">User</label>
+            <button type="button" class="text-blue-600 text-sm hover:underline" (click)="goCreateUser()">
+              New user
+            </button>
+          </div>
+          <select
+            class="w-full rounded-lg border px-3 py-2"
+            name="userID"
+            [(ngModel)]="form.userID"
+            required
+          >
+            <option [ngValue]="null" disabled>Select user</option>
+            <option *ngFor="let u of users" [ngValue]="u.userID">{{ u.fullName }} ({{ u.email }})</option>
+          </select>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between">
+            <label class="block text-sm font-medium text-slate-700 mb-1">Asset</label>
+            <button type="button" class="text-blue-600 text-sm hover:underline" (click)="goCreateAsset()">
+              New asset
+            </button>
+          </div>
+          <select
+            class="w-full rounded-lg border px-3 py-2"
+            name="assetID"
+            [(ngModel)]="form.assetID"
+            required
+          >
+            <option [ngValue]="null" disabled>Select asset</option>
+            <option *ngFor="let a of assets" [ngValue]="a.assetID">{{ a.assetName }} — {{ a.assetType }}</option>
+          </select>
+        </div>
+
+        <div class="md:col-span-2">
+          <label class="block text-sm font-medium text-slate-700 mb-1">Title</label>
+          <input
+            class="w-full rounded-lg border px-3 py-2"
+            name="title"
+            [(ngModel)]="form.title"
+            required
+            maxlength="200"
+          />
+        </div>
+
+        <div class="md:col-span-2">
+          <label class="block text-sm font-medium text-slate-700 mb-1">Description</label>
+          <textarea
+            class="w-full rounded-lg border px-3 py-2"
+            name="description"
+            [(ngModel)]="form.description"
+            rows="4"
+            maxlength="1000"
+          ></textarea>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Priority</label>
+          <select
+            class="w-full rounded-lg border px-3 py-2"
+            name="priority"
+            [(ngModel)]="form.priority"
+            required
+          >
+            <option>Low</option>
+            <option>Medium</option>
+            <option>High</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Status</label>
+          <select
+            class="w-full rounded-lg border px-3 py-2"
+            name="status"
+            [(ngModel)]="form.status"
+            required
+          >
+            <option>Open</option>
+            <option>In Progress</option>
+          </select>
+        </div>
+      </form>
+    </div>
+
+    <div class="fullscreen-modal-footer">
+      <button
+        type="button"
+        class="rounded-lg border px-4 py-2"
+        (click)="closeModal()"
+        [disabled]="working"
+      >
+        Cancel
+      </button>
+      <button
+        type="submit"
+        form="ticketForm"
+        class="rounded-lg bg-blue-600 text-white px-4 py-2 hover:bg-blue-700 disabled:opacity-60"
+        [disabled]="!form.userID || !form.assetID || !form.title || working"
+      >
+        {{ working ? 'Saving...' : (isEdit ? 'Update' : 'Create') }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Backdrop (Details) -->
+  <div *ngIf="showDetails" class="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm"></div>
+
+  <!-- Fullscreen Modal (Details - read-only) -->
+  <div *ngIf="showDetails" class="fullscreen-modal">
+    <div class="fullscreen-modal-header">
+      <h2 class="text-xl font-semibold">Ticket Details</h2>
+      <button class="text-slate-500 hover:text-slate-700" (click)="closeDetails()">
+        <i class="bi bi-x-lg text-lg"></i>
+      </button>
+    </div>
+
+    <div class="fullscreen-modal-body">
+      <div class="max-w-3xl mx-auto space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <div class="text-xs uppercase text-slate-500 mb-1">Ticket ID</div>
+            <div class="font-mono text-slate-700 break-all">{{ selectedTicket?.ticketID }}</div>
+          </div>
+
+          <div>
+            <div class="text-xs uppercase text-slate-500 mb-1">Asset</div>
+            <div class="text-slate-800">{{ selectedTicket?.asset?.assetName || '—' }}</div>
+          </div>
+
+          <div>
+            <div class="text-xs uppercase text-slate-500 mb-1">Assigned User</div>
+            <div class="text-slate-800">
+              {{ selectedTicket?.user?.fullName || '—' }}
+              <span *ngIf="!selectedTicket?.user?.fullName && selectedTicket?.userID" class="text-slate-400">
+                ({{ selectedTicket?.userID }})
+              </span>
+            </div>
+          </div>
+
+          <div>
+            <div class="text-xs uppercase text-slate-500 mb-1">Title</div>
+            <div class="text-slate-800">{{ selectedTicket?.title }}</div>
+          </div>
+
+          <div>
+            <div class="text-xs uppercase text-slate-500 mb-1">Status</div>
+            <div>
+              <span
+                class="rounded-full text-xs px-2 py-1 font-medium"
+                [ngClass]="{
+                  'bg-blue-50 text-blue-700': selectedTicket?.status === 'Open',
+                  'bg-amber-50 text-amber-700': selectedTicket?.status === 'In Progress',
+                  'bg-green-50 text-green-700': selectedTicket?.status === 'Resolved',
+                  'bg-slate-100 text-slate-700': selectedTicket?.status === 'Closed'
+                }"
+              >
+                {{ selectedTicket?.status }}
+              </span>
+            </div>
+          </div>
+
+          <div>
+            <div class="text-xs uppercase text-slate-500 mb-1">Priority</div>
+            <div>
+              <span
+                class="rounded-full text-xs px-2 py-1 font-medium"
+                [ngClass]="{
+                  'bg-green-50 text-green-700': selectedTicket?.priority === 'Low',
+                  'bg-yellow-50 text-yellow-700': selectedTicket?.priority === 'Medium',
+                  'bg-rose-50 text-rose-700': selectedTicket?.priority === 'High'
+                }"
+              >
+                {{ selectedTicket?.priority }}
+              </span>
+            </div>
+          </div>
+
+          <div>
+            <div class="text-xs uppercase text-slate-500 mb-1">Created</div>
+            <div class="text-slate-800">{{ formatDate(selectedTicket?.createdDate) }}</div>
+          </div>
+
+          <div>
+            <div class="text-xs uppercase text-slate-500 mb-1">Updated</div>
+            <div class="text-slate-800">{{ formatDate(selectedTicket?.lastUpdatedDate) }}</div>
+          </div>
+        </div>
+
+        <div>
+          <div class="text-xs uppercase text-slate-500 mb-1">Description</div>
+          <div class="rounded-lg border border-slate-200 bg-white p-3 text-slate-800 whitespace-pre-wrap">
+            {{ selectedTicket?.description || '—' }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="fullscreen-modal-footer">
+      <button class="rounded-lg border px-4 py-2" (click)="closeDetails()">Close</button>
+      <button
+        class="rounded-lg bg-blue-600 text-white px-4 py-2 hover:bg-blue-700"
+        *ngIf="selectedTicket"
+        (click)="openEdit(selectedTicket!); closeDetails()"
+      >
+        Edit Ticket
+      </button>
+    </div>
+  </div>
+</section>

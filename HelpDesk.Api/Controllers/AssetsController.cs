@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
-using HelpDesk.Api.Models;
 using HelpDesk.Api.Services;
+using HelpDesk.Api.Models;
 
 namespace HelpDesk.Api.Controllers
 {
@@ -15,42 +15,57 @@ namespace HelpDesk.Api.Controllers
             _assetService = assetService;
         }
 
+        // GET /api/Assets
         [HttpGet]
         public async Task<ActionResult<IEnumerable<Asset>>> GetAssets()
         {
-            var assets = await _assetService.GetAllAssetsAsync();
-            return Ok(assets);
+            var items = await _assetService.GetAssetsAsync();
+            return Ok(items);
         }
 
-        [HttpGet("{id:guid}")]
+        // GET /api/Assets/{id}
+        [HttpGet("{id}")]
         public async Task<ActionResult<Asset>> GetAsset(Guid id)
         {
-            var asset = await _assetService.GetAssetByIdAsync(id);
-            if (asset == null) return NotFound();
-            return Ok(asset);
+            var item = await _assetService.GetAssetAsync(id);
+            if (item == null) return NotFound();
+            return Ok(item);
         }
 
+        // POST /api/Assets
         [HttpPost]
-        public async Task<ActionResult<Asset>> CreateAsset([FromBody] Asset asset)
+        public async Task<ActionResult<Asset>> Create([FromBody] AssetCreateUpdateDto dto)
         {
-            if (asset == null) return BadRequest("Invalid asset data.");
-            var created = await _assetService.CreateAssetAsync(asset);
+            if (!ModelState.IsValid) return BadRequest(ModelState);
+            var created = await _assetService.CreateAssetAsync(dto);
             return CreatedAtAction(nameof(GetAsset), new { id = created.AssetID }, created);
         }
 
-        [HttpPut("{id:guid}")]
-        public async Task<ActionResult<Asset>> UpdateAsset(Guid id, [FromBody] Asset asset)
+        // PUT /api/Assets/{id}
+        [HttpPut("{id}")]
+        public async Task<ActionResult<Asset>> Update(Guid id, [FromBody] AssetCreateUpdateDto dto)
         {
-            var updated = await _assetService.UpdateAssetAsync(id, asset);
+            if (!ModelState.IsValid) return BadRequest(ModelState);
+            var updated = await _assetService.UpdateAssetAsync(id, dto);
             if (updated == null) return NotFound();
             return Ok(updated);
         }
 
-        [HttpDelete("{id:guid}")]
-        public async Task<IActionResult> DeleteAsset(Guid id)
+        // POST /api/Assets/{id}/inactive
+        [HttpPost("{id}/inactive")]
+        public async Task<ActionResult<Asset>> MarkInactive(Guid id)
         {
-            var success = await _assetService.DeleteAssetAsync(id);
-            if (!success) return NotFound();
+            var a = await _assetService.MarkInactiveAsync(id);
+            if (a == null) return NotFound();
+            return Ok(a);
+        }
+
+        // (Optional) hard delete still available
+        [HttpDelete("{id}")]
+        public async Task<ActionResult> Delete(Guid id)
+        {
+            var ok = await _assetService.DeleteAssetAsync(id);
+            if (!ok) return NotFound();
             return NoContent();
         }
     }

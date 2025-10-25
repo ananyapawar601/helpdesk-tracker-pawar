@@ -4,11 +4,16 @@ namespace HelpDesk.Api.Services
 {
     public interface IAssetService
     {
-        Task<IEnumerable<Asset>> GetAllAssetsAsync();
-        Task<Asset?> GetAssetByIdAsync(Guid id);
+        Task<IEnumerable<Asset>> GetAssetsAsync();
+        Task<Asset?> GetAssetAsync(Guid id);
 
-        Task<Asset> CreateAssetAsync(Asset asset);
-        Task<Asset?> UpdateAssetAsync(Guid id, Asset updated);
+        // Use DTO for create/update
+        Task<Asset> CreateAssetAsync(AssetCreateUpdateDto dto);
+        Task<Asset?> UpdateAssetAsync(Guid id, AssetCreateUpdateDto dto);
+
         Task<bool> DeleteAssetAsync(Guid id);
+
+        // New action
+        Task<Asset?> MarkInactiveAsync(Guid id);
     }
 }
